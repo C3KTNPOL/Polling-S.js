@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobile Data Collector</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4">
+    <div class="max-w-md mx-auto bg-white p-6 rounded-xl shadow-lg">
+        <h1 class="text-xl font-bold mb-4 text-center">บันทึกข้อมูลภาคสนาม</h1>
+
+        <textarea id="text1" placeholder="บันทึกข้อความ 1..." class="w-full p-2 mb-3 border rounded"></textarea>
+        <textarea id="text2" placeholder="บันทึกข้อความ 2..." class="w-full p-2 mb-3 border rounded"></textarea>
+
+        <div class="grid grid-cols-3 gap-2 mb-4">
+            <div>
+                <input type="file" id="p1" accept="image/*" capture="environment" class="hidden" onchange="preview(this, 'v1')">
+                <button onclick="document.getElementById('p1').click()" class="w-full bg-blue-500 text-white p-2 rounded text-sm">รูป 1</button>
+                <img id="v1" class="mt-2 hidden rounded">
+            </div>
+            <div>
+                <input type="file" id="p2" accept="image/*" capture="environment" class="hidden" onchange="preview(this, 'v2')">
+                <button onclick="document.getElementById('p2').click()" class="w-full bg-blue-500 text-white p-2 rounded text-sm">รูป 2</button>
+                <img id="v2" class="mt-2 hidden rounded">
+            </div>
+            <div>
+                <input type="file" id="p3" accept="image/*" capture="environment" class="hidden" onchange="preview(this, 'v3')">
+                <button onclick="document.getElementById('p3').click()" class="w-full bg-blue-500 text-white p-2 rounded text-sm">รูป 3</button>
+                <img id="v3" class="mt-2 hidden rounded">
+            </div>
+        </div>
+
+        <p id="gpsStatus" class="text-xs text-gray-500 mb-4 text-center">GPS: ยังไม่ได้ระบุตำแหน่ง</p>
+
+        <button onclick="submitData()" id="btnSubmit" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold">บันทึกลง Google Sheet</button>
+    </div>
+
+    <script>
+        let latLon = "";
+        const WEB_APP_URL = "ใส่_URL_ที่ได้จาก_APPS_SCRIPT_ตรงนี้";
+
+        // เรียกตำแหน่ง GPS ทันทีที่เปิด
+        navigator.geolocation.getCurrentPosition(pos => {
+            latLon = `${pos.coords.latitude}, ${pos.coords.longitude}`;
+            document.getElementById('gpsStatus').innerText = "GPS: " + latLon;
+        });
+
+        // ฟังก์ชัน Preview และแปลงไฟล์ภาพเป็น Base64
+        let images = ["", "", ""];
+        function preview(input, id) {
+            const file = input.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(id).src = e.target.result;
+                document.getElementById(id).classList.remove('hidden');
+                if(id === 'v1') images[0] = e.target.result;
+                if(id === 'v2') images[1] = e.target.result;
+                if(id === 'v3') images[2] = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        async function submitData() {
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.innerText = "กำลังบันทึก...";
+
+            const payload = {
+                text1: document.getElementById('text1').value,
+                text2: document.getElementById('text2').value,
+                photo1: images[0],
+                photo2: images[1],
+                photo3: images[2],
+                location: latLon
+            };
+
+            try {
+                await fetch(WEB_APP_URL, {
+                    method: "POST",
+                    body: JSON.stringify(payload)
+                });
+                alert("บันทึกข้อมูลสำเร็จ!");
+                location.reload();
+            } catch (error) {
+                alert("เกิดข้อผิดพลาดในการบันทึก");
+                btn.disabled = false;
+                btn.innerText = "ลองอีกครั้ง";
+            }
+        }
+    </script>
+</body>
+</html>
